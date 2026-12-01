@@ -71,7 +71,7 @@ function startStaticServer(rootDir) {
   return new Promise((resolve, reject) => {
     server.on('error', reject);
     server.listen(0, '127.0.0.1', () => {
-      resolve({ server, port: server.address().port, root });
+      resolve({ server, port: server.address().port });
     });
   });
 }

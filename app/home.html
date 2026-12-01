@@ -63,32 +63,24 @@
 
   <script>
     var input = document.getElementById('url');
-    var fallbackGames = [
-      { name: '火影忍者OL', url: 'https://huoying.qq.com/server/website/', description: '登录 / 选服 / 进游戏' }
-    ];
 
-    function open(url) {
-      if (window.launcher) window.launcher.open(url);
-    }
-
-    function openEntry(game) {
-      if (window.launcher && window.launcher.openEntry) window.launcher.openEntry(game);
-      else open(game.url);
+    function open(entry) {
+      if (window.launcher) window.launcher.open(entry).catch(function () {});
     }
 
     function renderGames(games) {
       var box = document.getElementById('cards');
       box.innerHTML = '';
-      (games && games.length ? games : fallbackGames).forEach(function (game) {
+      (games || []).forEach(function (game) {
         var card = document.createElement('button');
         card.className = 'card';
         var title = document.createElement('b');
-        title.textContent = game.name || game.url;
+        title.textContent = game.name || game.url || game.path;
         var desc = document.createElement('span');
-        desc.textContent = game.description || game.url;
+        desc.textContent = game.description || game.url || game.path || '';
         card.appendChild(title);
         card.appendChild(desc);
-        card.addEventListener('click', function () { openEntry(game); });
+        card.addEventListener('click', function () { open(game); });
         box.appendChild(card);
       });
     }
@@ -121,10 +113,8 @@
     });
 
     if (window.launcher) {
-      window.launcher.getGames().then(renderGames).catch(function () { renderGames(fallbackGames); });
+      window.launcher.getGames().then(renderGames).catch(function () {});
       window.launcher.getRecent().then(renderRecent).catch(function () {});
-    } else {
-      renderGames(fallbackGames);
     }
   </script>
 </body>

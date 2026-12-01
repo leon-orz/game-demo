@@ -46,9 +46,6 @@ if (SINGLE_INSTANCE && !app.requestSingleInstanceLock()) {
     contents.setUserAgent(config.UA);
   });
 
-  ipcMain.on('home:open', (event, url) => {
-    createGameWindow(normalizeUrl(url));
-  });
   ipcMain.handle('home:games', () => store.readGames());
   ipcMain.handle('home:recent', () => store.readRecent());
 
@@ -67,11 +64,12 @@ if (SINGLE_INSTANCE && !app.requestSingleInstanceLock()) {
     return normalizeUrl(entry && (entry.url || entry));
   }
 
-  ipcMain.handle('home:openEntry', async (event, entry) => {
+  // 地址栏的网址和游戏卡片的对象都走这里：有 path 起本地服务器，否则当网址
+  ipcMain.handle('home:open', async (event, entry) => {
     try {
       createGameWindow(await resolveEntry(entry));
     } catch (error) {
-      appendLog('openEntry failed: ' + error.message);
+      appendLog('open failed: ' + error.message);
     }
   });
 

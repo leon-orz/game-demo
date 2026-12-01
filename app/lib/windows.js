@@ -6,8 +6,6 @@ const { gameWebPreferences } = require('./switches');
 const { appendLog, writeDiagnostics } = require('./diagnostics');
 const { addRecent } = require('./store');
 
-const gameWindows = new Set();
-
 function wireShortcuts(win) {
   win.webContents.setUserAgent(config.UA);
   win.webContents.on('before-input-event', (event, input) => {
@@ -134,14 +132,8 @@ function createGameWindow(url, options) {
     if (!win.isDestroyed() && !win.isVisible()) win.show();
   }, 5000);
 
-  win.on('closed', () => {
-    gameWindows.delete(win);
-    appendLog('game window closed');
-  });
-  gameWindows.add(win);
-
   win.loadURL(url || config.GAME_URL).catch((error) => appendLog('loadURL: ' + error.message));
   return win;
 }
 
-module.exports = { createHomeWindow, createGameWindow, normalizeUrl, gameWindows };
+module.exports = { createHomeWindow, createGameWindow, normalizeUrl };

@@ -6,13 +6,19 @@ const { app, BrowserWindow } = require('electron');
 const config = require('./config');
 const { gameWebPreferences } = require('./switches');
 
-function logPath() {
-  return path.join(config.APP_DIR, 'electron.log');
+const LOG = path.join(config.APP_DIR, 'electron.log');
+
+function writeJson(name, data) {
+  try {
+    fs.writeFileSync(path.join(config.APP_DIR, name), JSON.stringify(data, null, 2));
+  } catch (error) {
+    /* ignore */
+  }
 }
 
 function appendLog(line) {
   try {
-    fs.appendFileSync(logPath(), line + '\n');
+    fs.appendFileSync(LOG, line + '\n');
   } catch (error) {
     /* ignore */
   }
@@ -28,53 +34,42 @@ function initLog() {
 
 async function writeGpuInfo() {
   try {
-    const features = app.getGPUFeatureStatus();
-    let info = {};
-    try {
-      info = await app.getGPUInfo('complete');
-    } catch (error) {
-      info = { error: String(error) };
-    }
-    fs.writeFileSync(path.join(config.APP_DIR, 'gpu.json'), JSON.stringify({ features, info }, null, 2));
+    writeJson('gpu.json', {
+      features: app.getGPUFeatureStatus(),
+      info: await app.getGPUInfo('complete')
+    });
   } catch (error) {
-    fs.writeFileSync(path.join(config.APP_DIR, 'gpu.json'), JSON.stringify({ error: String(error) }, null, 2));
+    writeJson('gpu.json', { features: app.getGPUFeatureStatus(), error: String(error) });
   }
 }
 
-async function readPlugins(win) {
+// 页面侧的事实：插件是否加载、有没有 Flash 对象
+function pageInfo(win) {
   return win.webContents.executeJavaScript(`(() => ({
+    url: location.href,
+    title: document.title,
+    userAgent: navigator.userAgent,
     plugins: Array.from(navigator.plugins).map(p => ({
-      name: p.name,
-      filename: p.filename,
-      description: p.description,
-      version: p.version
+      name: p.name, filename: p.filename, description: p.description, version: p.version
     })),
     mimeTypes: Array.from(navigator.mimeTypes).map(m => m.type),
-    userAgent: navigator.userAgent
+    flashObject: !!document.querySelector('object[type="application/x-shockwave-flash"], embed[type="application/x-shockwave-flash"]')
   }))()`);
 }
 
 async function writeDiagnostics(win) {
   try {
-    const page = await win.webContents.executeJavaScript(`(() => ({
-      url: location.href,
-      title: document.title,
-      plugins: Array.from(navigator.plugins).map(p => ({ name: p.name, filename: p.filename, description: p.description, version: p.version })),
-      mimeTypes: Array.from(navigator.mimeTypes).map(m => m.type),
-      hasFlashObject: !!document.querySelector('object[type="application/x-shockwave-flash"], embed[type="application/x-shockwave-flash"]')
-    }))()`);
-    const data = {
+    writeJson('diagnostics.json', {
       electron: process.versions.electron,
       chrome: process.versions.chrome,
       flashPath: app.commandLine.getSwitchValue('ppapi-flash-path'),
       flashVersion: app.commandLine.getSwitchValue('ppapi-flash-version'),
       noSandbox: app.commandLine.hasSwitch('no-sandbox'),
       inProcessGpu: app.commandLine.hasSwitch('in-process-gpu'),
-      page
-    };
-    fs.writeFileSync(path.join(config.APP_DIR, 'diagnostics.json'), JSON.stringify(data, null, 2));
+      page: await pageInfo(win)
+    });
   } catch (error) {
-    fs.writeFileSync(path.join(config.APP_DIR, 'diagnostics.json'), JSON.stringify({ error: String(error) }, null, 2));
+    writeJson('diagnostics.json', { error: String(error) });
   }
 }
 
@@ -83,8 +78,7 @@ async function runSelfTest() {
   const win = new BrowserWindow({ show: false, webPreferences: gameWebPreferences() });
   win.webContents.setUserAgent(config.UA);
   await win.loadURL('data:text/html,<html><body>hyrz selftest</body></html>');
-  const info = await readPlugins(win);
-  fs.writeFileSync(path.join(config.APP_DIR, 'selftest.json'), JSON.stringify(info, null, 2));
+  writeJson('selftest.json', await pageInfo(win));
   app.quit();
 }
 
@@ -98,24 +92,19 @@ async function runProbe() {
   });
   win.webContents.setUserAgent(config.UA);
   try {
+    // 游戏页首次加载慢，最多等 20 秒再额外留 8 秒跑完初始化
     await Promise.race([
       win.loadURL(config.GAME_URL).catch(() => {}),
       new Promise((resolve) => setTimeout(resolve, 20000))
     ]);
     await new Promise((resolve) => setTimeout(resolve, 8000));
-    const info = await win.webContents.executeJavaScript(`(() => ({
-      url: location.href,
-      title: document.title,
-      plugins: Array.from(navigator.plugins).map(p => p.name),
-      flashObject: !!document.querySelector('object[type="application/x-shockwave-flash"], embed[type="application/x-shockwave-flash"]')
-    }))()`);
     const image = await win.webContents.capturePage();
     fs.writeFileSync(path.join(config.APP_DIR, 'probe.png'), image.toPNG());
-    fs.writeFileSync(path.join(config.APP_DIR, 'probe.json'), JSON.stringify(info, null, 2));
+    writeJson('probe.json', await pageInfo(win));
   } catch (error) {
-    fs.writeFileSync(path.join(config.APP_DIR, 'probe.json'), JSON.stringify({ error: String(error) }, null, 2));
+    writeJson('probe.json', { error: String(error) });
   }
   app.quit();
 }
 
-module.exports = { appendLog, initLog, writeGpuInfo, readPlugins, writeDiagnostics, runSelfTest, runProbe };
+module.exports = { appendLog, initLog, writeGpuInfo, writeDiagnostics, runSelfTest, runProbe };

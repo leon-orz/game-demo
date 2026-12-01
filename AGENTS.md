@@ -49,9 +49,9 @@
 | 行尾状态 | 文本 `i/lf w/lf`；`*.bat` / `*.ps1` 为 `i/lf w/crlf`（由 `.gitattributes` 固定）。见异常先查该文件 |
 | 中文路径 | git 输出里的 `\344\270\255` 式八进制转义是正常现象，**不代表文件名损坏**；本仓库已设 `core.quotepath=false` |
 | 技术栈 | Electron **11.5.0**（win32-x64）+ Pepper Flash **34.0.0.376**（clean-flash-builds v1.54 中文补丁版）；纯 CommonJS，**无打包器、无 npm 依赖、无 lint、无测试、无 CI** |
-| 构建 | `powershell -ExecutionPolicy Bypass -File scripts\build.ps1`（`-Force` 重下依赖，`-Lean` 去掉软件渲染兜底省约 8MB）<br>前置：Windows 10/11 x64、Node 18+（本机 v24.13.0）、7-Zip（本机 26.05，路径**硬编码** `C:\Program Files\7-Zip\7z.exe`，不在 PATH 里找） |
+| 构建 | `powershell -ExecutionPolicy Bypass -File scripts\build.ps1`（`-Force` 重下依赖，`-Lean` 去掉软件渲染兜底省约 8MB）<br>前置：Windows 10/11 x64、7-Zip（本机 26.05，路径**硬编码** `C:\Program Files\7-Zip\7z.exe`，不在 PATH 里找）、能联网（首次下载约 103MB）。**不依赖 Node.js**，下载走 `Invoke-WebRequest` |
 | 自检 | `dist\GameCase.exe --selftest` → 写 `dist\selftest.json`；`dist\GameCase.exe --probe` → 开游戏页并截图 `dist\probe.png`。**都要求先有 `dist/`** |
-| 不入库 | `build/`(74.5MB) `dist/`(354MB) `vendor/`(29MB) `app/flash/*.dll`(16MB)，合计约 473MB；仓库只存 22 个文件、约 80KB 源码 |
+| 不入库 | `build/`(74.5MB) `dist/`(354MB) `vendor/`(29MB) `app/flash/*.dll`(16MB)，合计约 473MB；仓库只存 21 个文件、约 78KB 源码 |
 
 ## 三、交付与提交（分工）
 
@@ -88,8 +88,8 @@
    `gpu.json`、`diagnostics.json`、`electron.log`、`selftest.json`、`probe.png`。
    正常落在 `dist/`，`.gitignore` 已兜底。
 7. **依赖下载地址钉死版本**：Electron 走 npmmirror 镜像的 `11.5.0`，Flash 走 `clean-flash-builds` 的
-   `v1.54` tag。升版本要同步改 `scripts/build.ps1` 的 URL、`app/lib/config.js` 的 `FLASH_VERSION`
-   与 `FLASH_PATH`，以及 `app/lib/diagnostics.js` 里的版本相关逻辑。
+   `v1.54` tag。升版本要同步改 `scripts/build.ps1` 的 URL 与 `app/lib/config.js` 的 `FLASH_VERSION`、
+   `FLASH_PATH`（两处必须一致，否则插件加载失败）。
 8. **`dist/` 不能放在 `Program Files`**：程序要往同目录的 `data/` 写缓存与 cookie。
 9. **`vendor/reference/HYRZ_latest.exe` 是全项目唯一「丢了就真丢了」的文件**：没有任何脚本能重新下载它。
    它按约定不入库，别为了「备份」把它塞进 git（第三方二进制、658KB、会让仓库永久变大）。

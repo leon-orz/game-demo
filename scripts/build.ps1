@@ -21,15 +21,16 @@ $flash7z = Join-Path $vendor 'ChineseFlash-Patched-Win-34.0.0.376.7z'
 
 New-Item -ItemType Directory -Force -Path $build, $vendor | Out-Null
 
-if ($Force -or -not (Test-Path -LiteralPath $electronZip)) {
-  & node (Join-Path $PSScriptRoot 'fetch.js') 'https://npmmirror.com/mirrors/electron/11.5.0/electron-v11.5.0-win32-x64.zip' $electronZip
-  if ($LASTEXITCODE -ne 0) { throw 'electron download failed' }
+$ProgressPreference = 'SilentlyContinue'  # 下载大文件时不刷进度条，快得多
+
+function Get-Dependency([string]$url, [string]$out) {
+  if (-not $Force -and (Test-Path -LiteralPath $out)) { return }
+  Write-Host "downloading $url"
+  Invoke-WebRequest -Uri $url -OutFile $out
 }
 
-if ($Force -or -not (Test-Path -LiteralPath $flash7z)) {
-  & node (Join-Path $PSScriptRoot 'fetch.js') 'https://github.com/darktohka/clean-flash-builds/releases/download/v1.54/ChineseFlash-Patched-Win-34.0.0.376.7z' $flash7z
-  if ($LASTEXITCODE -ne 0) { throw 'flash download failed' }
-}
+Get-Dependency 'https://npmmirror.com/mirrors/electron/11.5.0/electron-v11.5.0-win32-x64.zip' $electronZip
+Get-Dependency 'https://github.com/darktohka/clean-flash-builds/releases/download/v1.54/ChineseFlash-Patched-Win-34.0.0.376.7z' $flash7z
 
 # 重新构建前把用户数据（cookie/登录/最近打开）挪出来，构建完放回去
 $dataDir = Join-Path $dist 'data'

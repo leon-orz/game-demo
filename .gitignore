@@ -1,0 +1,10 @@
+# 构建缓存与产物
+build/
+dist/
+vendor/
+
+# 运行时数据（在 dist/data 下，也被 dist/ 覆盖）
+data/
+
+# 构建时解出的 Flash DLL（从 clean-flash-builds 获取，不入库）
+app/flash/*.dll

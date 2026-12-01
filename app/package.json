@@ -1,0 +1,8 @@
+{
+  "name": "gamecase",
+  "productName": "游戏匣",
+  "version": "0.3.0",
+  "private": true,
+  "description": "游戏匣：绿色免安装的 Flash / 网页游戏盒子（Electron 11 + Pepper Flash）",
+  "main": "main.js"
+}

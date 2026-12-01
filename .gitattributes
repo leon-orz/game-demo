@@ -1,0 +1,18 @@
+# 行尾策略：由仓库决定，不受各机器 core.autocrlf 设置影响
+# 文本文件一律 LF（工作区与仓库一致，避免跨机器 diff 噪音）
+* text=auto eol=lf
+
+# Windows 批处理必须 CRLF：cmd.exe 在 LF 行尾下对 ( ) 块和 goto 标签的处理不可靠
+*.bat text eol=crlf
+
+# PowerShell 同样用 CRLF，保持和 Windows 原生编辑器一致
+*.ps1 text eol=crlf
+
+# 二进制文件显式声明，禁止任何行尾转换
+*.ico  binary
+*.png  binary
+*.lnk  binary
+*.dll  binary
+*.exe  binary
+*.zip  binary
+*.7z   binary

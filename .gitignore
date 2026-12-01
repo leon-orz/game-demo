@@ -8,3 +8,21 @@ data/
 
 # 构建时解出的 Flash DLL（从 clean-flash-builds 获取，不入库）
 app/flash/*.dll
+
+# 依赖目录（目前无 npm 依赖，预留）
+node_modules/
+
+# 系统 / 编辑器垃圾文件
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+# 程序运行时产物（正常写在 dist/ 下，防误放根目录时被提交）
+gpu.json
+diagnostics.json
+selftest.json
+probe.json
+probe.png
